@@ -1,49 +1,76 @@
 #!/usr/bin/env bash
-# probe_board.sh - read-only discovery of the Arduino Uno Q over its USB serial
-# console. Writes nothing to the board: it only reads /proc, /sys and device
-# tree from the running Linux side. Output is appended to board_facts.md.
+# probe_board.sh - READ-ONLY discovery of the Arduino Uno Q (QRB2210 Debian side).
+# Collects /proc, /sys, device-tree and dmesg facts over adb and appends them to
+# board_facts.md. It writes nothing to the board.
 #
-# Usage: tools/probe_board.sh [tty-device]   (default /dev/ttyACM0)
-# Needs read/write access to the tty (uucp group or sudo).
+# Usage: tools/probe_board.sh [adb-path]
 set -u
-TTY="${1:-/dev/ttyACM0}"
+ADB="${1:-tools/platform-tools/adb}"
 OUT="${OUT:-board_facts.md}"
-BAUD="${BAUD:-115200}"
-LOG="$(mktemp /tmp/opencode/probe.XXXXXX.log)"
 
-if [ ! -r "$TTY" ]; then echo "error: $TTY not readable (uucp group / sudo?)" >&2; exit 1; fi
-
-# Open the console, send a sentinel, then a batch of read-only commands.
-# `stty` settings are host-side only and do not change the board.
-stty -F "$TTY" "$BAUD" raw -echo -echoe -echok 2>/dev/null || true
-
-cmds=(
-  "echo PROBE_BEGIN"
-  "uname -a"
-  "cat /etc/os-release 2>/dev/null | head -4"
-  "cat /proc/cpuinfo | grep -E 'processor|BogoMIPS|Features|CPU implementer|CPU architecture|CPU variant|CPU part|CPU revision|Hardware|Revision' | head -60"
-  "free -b; cat /proc/meminfo | head -5"
-  "cat /proc/cmdline"
-  "cat /proc/iomem | head -40"
-  "cat /proc/partitions; lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT 2>/dev/null"
-  "cat /proc/devicetree/../device-tree/model 2>/dev/null; cat /proc/device-tree/model 2>/dev/null | tr -d '\\0'; echo"
-  "for c in /sys/devices/system/cpu/cpu*/cpufreq; do echo \$c: \$(cat \$c/scaling_cur_freq 2>/dev/null)/\$(cat \$c/cpuinfo_max_freq 2>/dev/null) gov=\$(cat \$c/scaling_governor 2>/dev/null); done"
-  "for t in /sys/class/thermal/thermal_zone*; do echo \$t type=\$(cat \$t/type 2>/dev/null) temp=\$(cat \$t/temp 2>/dev/null); done"
-  "echo PROBE_END"
-)
+run() {  # run a shell snippet on the board, strip \r
+  "$ADB" shell "$1" 2>&1 | tr -d '\r'
+}
 
 {
-  echo
-  echo "## probe run $(date -u +%FT%TZ) on $TTY @ $BAUD"
-  echo '```'
-  for c in "${cmds[@]}"; do printf '%s\r\n' "$c"; done
-  # read for up to 25 s, stop at the sentinel
-  timeout 25 tee "$LOG" < "$TTY" > /dev/null &
-  reader=$!
-  for c in "${cmds[@]}"; do printf '%s\r' "$c" > "$TTY"; sleep 0.35; done
-  wait $reader 2>/dev/null
-  sed -n '/PROBE_BEGIN/,/PROBE_END/p' "$LOG" | tr -d '\r'
-  echo '```'
-} >> "$OUT"
+echo
+echo "## Probe run: $(date -u +%FT%TZ)"
+echo
 
-echo "wrote $OUT (raw log $LOG)"
+echo '### Connection & identity'
+run 'id; echo; hostname; echo; uname -a; echo; cat /etc/os-release | head -4'
+
+echo
+echo '### CPU (/proc/cpuinfo)'
+run 'grep -E "^(processor|BogoMIPS|Features|CPU implementer|CPU architecture|CPU variant|CPU part|CPU revision)" /proc/cpuinfo'
+
+echo
+echo '### Memory'
+run 'head -3 /proc/meminfo; echo; cat /proc/cmdline'
+
+echo
+echo '### DRAM layout (device tree memory nodes)'
+run 'for m in /proc/device-tree/memory@*; do echo "$m:"; od -An -tx8 $m/reg; done'
+
+echo
+echo '### /proc/iomem (System RAM lines)'
+run 'grep -E "System RAM|reserved" /proc/iomem | head -20'
+
+echo
+echo '### Device tree: board, PSCI, CPUs, console'
+run 'echo -n "model: "; cat /proc/device-tree/model; echo
+echo -n "compatible: "; cat /proc/device-tree/compatible | tr "\0" " "; echo
+echo -n "psci compatible: "; cat /proc/device-tree/psci/compatible | tr -d "\0"; echo
+echo -n "psci method: "; cat /proc/device-tree/psci/method | tr -d "\0"; echo
+echo -n "stdout-path: "; cat /proc/device-tree/chosen/stdout-path | tr -d "\0"; echo
+echo -n "u-boot version: "; cat /proc/device-tree/chosen/u-boot,version | tr -d "\0"; echo
+for c in /proc/device-tree/cpus/cpu@*; do echo -n "$c: "; cat $c/compatible | tr "\0" " ";echo; done'
+
+echo
+echo '### UART / serial nodes in the device tree'
+run 'find /proc/device-tree -name "*serial*" -o -name "*uart*" -o -name "*geniqup*" | head -20'
+
+echo
+echo '### CPU frequency'
+run 'for c in /sys/devices/system/cpu/cpu*/cpufreq; do echo "$c cur=$(cat $c/scaling_cur_freq 2>/dev/null) min=$(cat $c/scaling_min_freq 2>/dev/null) max=$(cat $c/cpuinfo_max_freq 2>/dev/null) gov=$(cat $c/scaling_governor 2>/dev/null)"; done'
+
+echo
+echo '### Thermal zones (current / trips)'
+run 'for t in /sys/class/thermal/thermal_zone*; do echo "$t $(cat $t/type 2>/dev/null) temp=$(cat $t/temp 2>/dev/null)"; for p in $t/trip_point_*_temp; do echo "    $(basename $p)=$(cat $p)"; done; done'
+
+echo
+echo '### Storage / partitions'
+run 'lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS 2>/dev/null'
+run 'echo; ls /dev/disk/by-partlabel/ | tr "\n" " "; echo'
+
+echo
+echo '### Boot'
+run 'ls -la /boot 2>/dev/null | head -15; echo; cat /proc/consoles; echo; ps aux | grep -E "getty" | grep -v grep'
+run 'dmesg | grep -iE "bootloader|u-boot|efi|fastboot|psci|serial|geni|uart|Memory:|memmap|reserved" | head -45'
+
+echo
+echo '### USB gadget / UDC'
+run 'ls /sys/class/udc 2>/dev/null; cat /sys/class/udc/*/state 2>/dev/null; ls /sys/kernel/config/usb_gadget/ 2>/dev/null'
+
+} >> "$OUT"
+echo "appended to $OUT"

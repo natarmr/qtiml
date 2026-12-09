@@ -112,3 +112,14 @@ this port is being written from the x86 source.
 - Memory bandwidth ceiling on the Uno Q: to be measured (Phase 0-C).
 - Weight delivery on the real board: 614 MiB blob must fit in RAM next to the
   kernel; `fastboot boot` initrd limit? To be checked in Phase 0-B.
+
+## 6. Board facts (Phase 0-B/C, measured 2026-12-09)
+
+- Arduino UNO Q "Imola" (QRB2210/QCM2290), Debian 13, kernel 6.16.7.
+- 4x Cortex-A53 2.016 GHz, features `fp asimd ... crc32 cpuid`: **no SDOT**,
+  no fp16 arithmetic. PSCI 1.0 (SMC).
+- 3.76 GB RAM visible, DRAM base 0x40000000.
+- Measured streaming-read bandwidth: **~9.8 GB/s aggregate** (4 procs),
+  5.3 GB/s single core. -> Q8_0 0.6B theoretical ceiling ~16 tok/s at 4T.
+- Debug UART: GENI at 0x04a90000, 115200n8, JCTL header 1.8 V.
+- Full details in `board_facts.md`.
