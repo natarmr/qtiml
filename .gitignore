@@ -1,0 +1,4 @@
+llm.asm/
+build/
+*.o
+*.asmbin
