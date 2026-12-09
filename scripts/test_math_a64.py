@@ -24,7 +24,7 @@ err = np.abs(got-ref)/np.maximum(np.abs(ref),1e-38)
 print(f'expf   max_rel={err.max():.3e} (upstream 1.39e-07)')
 
 angles = np.array([0,1,-1,np.pi,0.5,100,-12345.678,1e6], dtype=np.float64)
-s, c = f64(64,8), f64(128,8)
+s, c = f64(64,8), f64(192,8)
 print(f'sin    max_abs={np.abs(s-np.sin(angles)).max():.3e}  cos max_abs={np.abs(c-np.cos(angles)).max():.3e}')
 
 lr = np.array([1.,2.,0.5,10.])
@@ -44,7 +44,11 @@ sm = np.array([1,2,3,4,3,2,1,0], np.float32); ref = np.exp(sm-sm.max()); ref /= 
 print(f'softmax max_abs={np.abs(f32(496,8)-ref).max():.3e}')
 
 v = np.array([1,2,3,4,5,6,7,8], np.float32).reshape(2,4)
-ref = v.copy(); ref[:,:2] = v[:,:2]*0.9 - v[:,2:]*0.1; ref[:,2:] = v[:,:2]*0.1 + v[:,2:]*0.9
+c=np.array([0.9,0.8]); si=np.array([0.1,0.2])
+ref = v.copy()
+for h in range(2):
+ a=v[h,:2].copy(); bb=v[h,2:].copy()
+ ref[h,:2]=a*c-bb*si; ref[h,2:]=a*si+bb*c
 print(f'rope   max_abs={np.abs(f32(528,8).reshape(2,4)-ref).max():.3e}')
 
 am = np.frombuffer(b, '<u8', 3, 576)

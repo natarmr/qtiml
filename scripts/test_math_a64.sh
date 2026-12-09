@@ -26,10 +26,10 @@ Lexp: ldr     q0, [x10, x21]
 Lsc: ldr     d0, [x10, x21, lsl #3]
     bl      fast_sincos_f64
     add     x7, sp, #64
-    add     x7, x7, x21, lsl #4
+    add     x7, x7, x21, lsl #3
     str     d0, [x7]
     add     x7, sp, #192
-    add     x7, x7, x21, lsl #4
+    add     x7, x7, x21, lsl #3
     str     d1, [x7]
     add     x21, x21, #1
     cmp     x21, #8

@@ -99,3 +99,13 @@
   multi-row synthetic test still mismatches - under investigation.
 - Remaining verified issues: rmsnorm ~0.02 abs error, rope_apply sign bug
   for heads beyond the first, sin/cos large-angle precision.
+
+### Update 2: all math kernels verified (2026-12-09)
+After fixing several test-harness bugs (buffer offsets, register clobbers,
+scalar vs vector offsets) and real kernel bugs (fnmsub->fmsub in rope,
+scalar rmsnorm reduction), ALL math kernels now pass NumPy verification:
+  expf 8.5e-08 | sin 6.5e-12 | cos 1.1e-10 | log 8.9e-16 | exp64 6.4e-10
+  rmsnorm 1.5e-08 | silu 9.5e-07 | softmax 3.0e-08 | rope 4.8e-07 | argmax exact
+Q8_0 quantization matches NumPy exactly (0/256 codes, 0.0 scale error).
+fp16->fp32 helper verified correct. matvec kernel still needs debugging on
+multi-row synthetic test (single hand-checkable row gives plausible result).

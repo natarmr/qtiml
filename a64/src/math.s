@@ -348,7 +348,7 @@ rope_apply:
     ldr     s2, [x1, x8, lsl #2]         // cos
     ldr     s3, [x2, x8, lsl #2]         // sin
     fmul    s4, s0, s2
-    fnmsub  s4, s1, s3, s4               // x0*c - x1*s
+    fmsub   s4, s1, s3, s4               // x0*c - x1*s
     fmul    s5, s0, s3
     fmadd   s5, s1, s2, s5               // x0*s + x1*c
     str     s4, [x7, x8, lsl #2]
@@ -364,37 +364,34 @@ rope_apply:
 // ---------------------------------------------------------------------------
 rmsnorm:
     stp     x19, x30, [sp, #-16]!
-    mov     x19, x3                     // save n
-    movi    v1.16b, #0
+    mov     x19, x3                     // n
+    fmov    s7, s0                      // eps
+    fmov    s5, wzr                     // sum of squares
     mov     x4, #0
-Lrm1: cmp     x4, x3, lsl #2
-    b.hs    Lrm2
-    ldr     q0, [x1, x4]
-    fmla    v1.4s, v0.4s, v0.4s
-    add     x4, x4, #16
-    b       Lrm1
-Lrm2: faddp   v1.4s, v1.4s, v1.4s          // [a+c, b+d, ...]
-    faddp   v1.4s, v1.4s, v1.4s          // lane0 = (a+c)+(b+d)
-    umov    w5, v1.s[0]
-    fmov    s5, w5
+Lrm1: ldr     s0, [x1, x4, lsl #2]
+    fmul    s0, s0, s0
+    fadd    s5, s5, s0
+    add     x4, x4, #1
+    cmp     x4, x19
+    b.lo    Lrm1
     scvtf   s3, x19
     fdiv    s5, s5, s3                  // mean
-    fadd    s5, s5, s0                  // + eps
+    fadd    s5, s5, s7                  // + eps
     fsqrt   s5, s5
-    VLDR    4, c_one
-    fdiv    s5, s4, s5                  // 1/sqrt(mean+eps)
-    dup     v1.4s, v5.s[0]
+    movz    w6, #0x0000
+    movk    w6, #0x3f80, lsl #16         // 1.0f
+    fmov    s6, w6
+    fdiv    s5, s6, s5                  // 1/sqrt(mean+eps)
     mov     x4, #0
-Lrm3: cmp     x4, x3, lsl #2
-    b.hs    Lrm4
-    ldr     q0, [x1, x4]
-    ldr     q2, [x2, x4]
-    fmul    v0.4s, v0.4s, v1.4s
-    fmul    v0.4s, v0.4s, v2.4s
-    str     q0, [x0, x4]
-    add     x4, x4, #16
-    b       Lrm3
-Lrm4: ldp     x19, x30, [sp], #16
+Lrm3: ldr     s0, [x1, x4, lsl #2]
+    ldr     s2, [x2, x4, lsl #2]
+    fmul    s0, s0, s5
+    fmul    s0, s0, s2
+    str     s0, [x0, x4, lsl #2]
+    add     x4, x4, #1
+    cmp     x4, x19
+    b.lo    Lrm3
+    ldp     x19, x30, [sp], #16
     ret
 
 // ---------------------------------------------------------------------------
