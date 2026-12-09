@@ -2,3 +2,5 @@ llm.asm/
 build/
 *.o
 *.asmbin
+*.safetensors
+models/

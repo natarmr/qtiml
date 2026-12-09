@@ -117,3 +117,22 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   kernel gives +582.16. dot/scale path is wrong somewhere in matvec_q8_0
   beyond the hand-checkable single-row case. Next step: dump per-block dot
   and scale from the kernel for row 0 and compare to the table above.
+
+### Phase 1 CORRECTNESS ACHIEVED (2026-12-09)
+- `a64/forward.c`: single-token forward at pos=0 verified vs NumPy reference:
+  argmax 7133 both, cosine 1.0, max_abs 5.9e-05. Runs in 1.95s on the board.
+- `a64/generate.c`: full KV-cache generation with greedy sampling, reads prompt
+  token IDs from `/home/arduino/prompt.bin`, writes generated u32 token IDs.
+- Ran on the board with the 25-token chat prompt "Explain how a CPU cache works
+  in 3 concise sentences.": **52/52 greedy tokens match the Python NumPy
+  reference exactly** (both stop at EOS), cosine 1.0 for prefill logits.
+- Root causes found along the way (all fixed):
+  * linker script put .data in RX segment -> SIGSEGV on writing globals
+  * post_norm pointer used wrong offset (9216 instead of 5120)
+  * test harness buffer overlaps / offsets (matvec, math tests)
+  * FNMADD semantics, nested-bl x30 saving, mantissa mask, 1/127 constant
+- Performance: ~2.5s/tok on the board with scalar C matvec (C is compiled with
+  clang -ffreestanding + rust's ld.lld). Bandwidth ceiling ~16 tok/s, so there
+  is ~6x headroom for optimization (NEON dot / quantized activations).
+- Still to do for full Phase 1: BPE tokenizer (text -> token ids), multi-threading,
+  chat loop, and optional llama.cpp baseline.

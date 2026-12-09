@@ -225,7 +225,7 @@ static void forward0(int tok, float *logits) {
 }
 
 void _start(void) {
-    int fd = (int)OPENAT(-100, "/home/zirmythen/Code/unoqML/models/qwen3-0.6b-q8_0.asmbin", 0);
+    int fd = (int)OPENAT(-100, "/home/arduino/qwen3-0.6b-q8_0.asmbin", 0);
     if (fd < 0) EXIT(2);
     // read header only to get file size
     Header hdr;
