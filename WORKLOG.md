@@ -109,3 +109,11 @@ scalar rmsnorm reduction), ALL math kernels now pass NumPy verification:
 Q8_0 quantization matches NumPy exactly (0/256 codes, 0.0 scale error).
 fp16->fp32 helper verified correct. matvec kernel still needs debugging on
 multi-row synthetic test (single hand-checkable row gives plausible result).
+
+### Current blocker: matvec multi-row test
+- Weight scales in the synthetic test are 0.007..0.05 fp16; fh2f converts
+  these correctly (verified: 0x251f -> 0.020004).
+- Compute-per-block check: ref row0 = sum(d*wscale*xscale) = -158.39,
+  kernel gives +582.16. dot/scale path is wrong somewhere in matvec_q8_0
+  beyond the hand-checkable single-row case. Next step: dump per-block dot
+  and scale from the kernel for row 0 and compare to the table above.
