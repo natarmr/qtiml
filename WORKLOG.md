@@ -48,3 +48,41 @@
 - RAM-boot route: not yet established. U-Boot fastboot support must be
   verified with the user before any reboot; `fastboot boot` remains the
   preferred mechanism per safety rules.
+
+## Phase 1 progress (WIP, 2026-12-09)
+
+### Done
+- Downloaded Qwen3-0.6B (config, safetensors, tokenizer) and exported
+  `models/qwen3-0.6b-q8_0.asmbin` with the unmodified upstream exporter:
+  643,469,504 bytes, v2 FP16 scales, exact expected size.
+- Built the AArch64 build harness: `tools/a64build.sh` (llvm-mc -> objcopy ->
+  `tools/elf_pack.py`), verified under qemu-aarch64-static and natively on the board.
+- Ported `shared/math.asm` to `a64/src/math.s`: expf (4-wide NEON), sincos f64/f32,
+  log/exp f64, RoPE (init/compute/apply), rmsnorm, softmax, silu_mul, vec_add,
+  argmax, sample_top_p. Fixed two subtle x86->AArch64 translation bugs:
+  * `VFNMADD231SD` -> `FMSUB` (not FNMADD; ARM FNMADD negates the whole expression).
+  * Nested `bl` requires saving x30 in every function that calls another.
+- Created verification harness (`scripts/test_math_a64.sh` + `test_math_a64.py`).
+- Started `a64/src/matvec.s` (Q8_0 quantize + INT8 dot via smull/smull2/saddlp,
+  per-block FP16 scales) and `scripts/test_matvec_a64.py`.
+
+### Verified exact / within tolerance (qemu)
+- expf: max_rel 8.5e-08 (upstream target <1e-6) PASS
+- exp_f64: max_abs 6.4e-10 PASS; silu_mul: 9.5e-07 PASS; argmax: exact PASS
+- isolated sincos(1.0) = 0.84147/0.54030 PASS; isolated log/exp(2) = 0.6931/7.389 PASS
+
+### Still failing / under active debug (do NOT trust these yet)
+- rmsnorm: ~0.02 abs error (mean reduction off by a small factor)
+- log_f64(10) = 2.079 (ln 8) instead of 2.3026 — mantissa/exponent edge case
+- sin/cos at large angles: some values wrong (range reduction precision)
+- softmax/rope in the combined harness: buffer offsets in the test harness are
+  suspect; isolated kernels need separate verification
+- matvec test: quantization output does not match NumPy yet; raw FP16-scale
+  output region contains unexpected values — likely a test-buffer offset or
+  stack-allocation bug; need to bisect before drawing conclusions.
+
+### Decisions
+- NEON dot approach chosen: smull/smull2 (int8->int16 widening) + saddlp
+  (pairwise add into int32), 32-element blocks. No SDOT on A53.
+- Will add a second variant (sadalp direct accumulation) and benchmark both
+  once correctness is established.
