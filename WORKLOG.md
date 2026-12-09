@@ -136,3 +136,15 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   is ~6x headroom for optimization (NEON dot / quantized activations).
 - Still to do for full Phase 1: BPE tokenizer (text -> token ids), multi-threading,
   chat loop, and optional llama.cpp baseline.
+
+### Phase 1 COMPLETE (functional) - 2026-12-09
+- `a64/chat.c`: complete text-in/text-out chat program with BPE tokenizer from
+  the .asmbin (byte_to_tok, Fibonacci-hash merge table, open addressing),
+  Qwen3 chat template, KV-cache generation, greedy sampling, and detokenizer.
+- Verified on the board: "Explain how a CPU cache works in 3 concise sentences."
+  produces text byte-for-byte identical to the NumPy reference output.
+- Prompt token IDs match the reference exactly (25/25, after fixing a missing
+  prefix copy in build_prompt: [151644,872,198] were left zero).
+- Full generated text matches reference exactly.
+- Performance: ~2.7s/tok (0.37 tok/s) with scalar C matvec; bandwidth ceiling
+  is ~16 tok/s at 4 cores, so ~40x headroom remains (NEON dot + threads).
