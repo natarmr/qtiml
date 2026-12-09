@@ -148,3 +148,13 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
 - Full generated text matches reference exactly.
 - Performance: ~2.7s/tok (0.37 tok/s) with scalar C matvec; bandwidth ceiling
   is ~16 tok/s at 4 cores, so ~40x headroom remains (NEON dot + threads).
+
+### NEON optimization (2026-12-09)
+- `a64/chat_neon.c`: NEON FP32 matvec (vmovl_s8->s16->s32 widening, 8x
+  vmlaq_f32 per 32-weight block) produces byte-identical chat output and runs
+  the 52-token generation in 82s vs 140s scalar (~1.6s/tok, 0.63 tok/s).
+- A second dot approach (int8 smull/saddlp with quantized activations) is
+  implemented in a64/src/matvec.s but yields 64x error and needs debugging;
+  reported as WIP, not used by the engine.
+- Measured ceiling from Phase 0-C: ~9.8 GB/s -> ~16 tok/s at 4 cores. Current
+  0.63 tok/s single-core leaves ~25x headroom; multi-threading not yet added.
