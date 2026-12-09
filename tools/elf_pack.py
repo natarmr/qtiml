@@ -16,7 +16,7 @@ import struct
 MACHINES = {"aarch64": 183, "x86_64": 62}
 
 
-def build(image: bytes, base: int, entry: int, bss: int, machine: int) -> bytes:
+def build(image: bytes, base: int, entry: int, bss: int, machine: int, rwx: bool = False) -> bytes:
     ehsize, phentsize = 64, 56
     nph = 2 if bss else 1
     off = ehsize + nph * phentsize
@@ -24,8 +24,9 @@ def build(image: bytes, base: int, entry: int, bss: int, machine: int) -> bytes:
     vaddr = base + off
     entry_addr = vaddr + entry
 
+    flags = 7 if rwx else 5
     phdrs = struct.pack(
-        "<IIQQQQQQ", 1, 5, off, vaddr, vaddr, len(image), len(image), 0x1000
+        "<IIQQQQQQ", 1, flags, off, vaddr, vaddr, len(image), len(image), 0x1000
     )
     if bss:
         baddr = (vaddr + len(image) + 0xFFF) & ~0xFFF
@@ -59,9 +60,10 @@ def main():
     ap.add_argument("--entry", type=lambda s: int(s, 0), default=0)
     ap.add_argument("--bss", type=lambda s: int(s, 0), default=0)
     ap.add_argument("--machine", choices=MACHINES, default="aarch64")
+    ap.add_argument("--rwx", action="store_true", help="writable load segment (test binaries)")
     a = ap.parse_args()
     img = open(a.inp, "rb").read()
-    elf = build(img, a.base, a.entry, a.bss, MACHINES[a.machine])
+    elf = build(img, a.base, a.entry, a.bss, MACHINES[a.machine], a.rwx)
     open(a.out, "wb").write(elf)
     print(f"{a.out}: {len(elf)} bytes, image {len(img)} @ {a.base + 120:#x}")
 
