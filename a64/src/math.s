@@ -182,7 +182,8 @@ log_f64:
     sub     w2, w2, #1023                // e
     movz    x3, #0xffff
     movk    x3, #0xffff, lsl #16
-    movk    x3, #0x000f, lsl #32         // mantissa mask
+    movk    x3, #0xffff, lsl #32
+    movk    x3, #0x000f, lsl #48         // mantissa mask = 0x000fffffffffffff
     and     x1, x1, x3
     movz    x3, #0x3ff0, lsl #48
     orr     x1, x1, x3
@@ -363,6 +364,7 @@ rope_apply:
 // ---------------------------------------------------------------------------
 rmsnorm:
     stp     x19, x30, [sp, #-16]!
+    mov     x19, x3                     // save n
     movi    v1.16b, #0
     mov     x4, #0
 Lrm1: cmp     x4, x3, lsl #2
@@ -375,7 +377,7 @@ Lrm2: faddp   v1.4s, v1.4s, v1.4s          // [a+c, b+d, ...]
     faddp   v1.4s, v1.4s, v1.4s          // lane0 = (a+c)+(b+d)
     umov    w5, v1.s[0]
     fmov    s5, w5
-    scvtf   s3, x3
+    scvtf   s3, x19
     fdiv    s5, s5, s3                  // mean
     fadd    s5, s5, s0                  // + eps
     fsqrt   s5, s5
