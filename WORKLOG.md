@@ -86,3 +86,16 @@
   (pairwise add into int32), 32-element blocks. No SDOT on A53.
 - Will add a second variant (sadalp direct accumulation) and benchmark both
   once correctness is established.
+
+### Update (later in Phase 1) - bug fixes
+- log_f64: fixed missing `movk` in the FP64 mantissa mask (now max_abs 8.9e-16).
+- Q8_0 quantization: scalar implementation now matches NumPy exactly (0/256
+  differing codes, 0.0 scale error) after fixing the endian order of the
+  1/127 FP32 constant (0x3c010204, not 0x01023c01).
+- softmax: verified exactly correct in isolation (2.98e-08 in harness).
+- expf/exp64/silu/argmax: verified correct.
+- matvec: scalar dot variant produces plausible results on a hand-checkable
+  single-row case (132 vs expected 133 with scale rounding), but the
+  multi-row synthetic test still mismatches - under investigation.
+- Remaining verified issues: rmsnorm ~0.02 abs error, rope_apply sign bug
+  for heads beyond the first, sin/cos large-angle precision.

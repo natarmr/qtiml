@@ -10,7 +10,7 @@ cat > $B.s <<'EOF'
     .text
     .global _start
 _start:
-    sub     sp, sp, #640
+    sub     sp, sp, #704
     // expf 16 values
     adr     x10, exp_in
     mov     x21, #0
@@ -81,25 +81,29 @@ Llg: ldr     d0, [x10, x21, lsl #3]
     adr     x1, sm_x
     ldr     q0, [x1]
     str     q0, [sp, #496]
+    ldr     q0, [x1, #16]
+    str     q0, [sp, #512]
     adr     x1, rope_vec
     ldr     q0, [x1]
-    str     q0, [sp, #512]
+    str     q0, [sp, #528]
+    ldr     q0, [x1, #16]
+    str     q0, [sp, #544]
     // argmax 3
     adr     x0, am_x1
     mov     x1, #5
     bl      argmax_f32
-    str     x0, [sp, #528]
+    str     x0, [sp, #576]
     adr     x0, am_x2
     mov     x1, #5
     bl      argmax_f32
-    str     x0, [sp, #536]
+    str     x0, [sp, #584]
     adr     x0, am_x3
     mov     x1, #5
     bl      argmax_f32
-    str     x0, [sp, #544]
+    str     x0, [sp, #592]
     mov     x0, #1
     mov     x1, sp
-    mov     x2, #552
+    mov     x2, #600
     mov     x8, #64
     svc     #0
     mov     x0, #0

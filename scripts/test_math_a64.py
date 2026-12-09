@@ -45,7 +45,7 @@ print(f'softmax max_abs={np.abs(f32(496,8)-ref).max():.3e}')
 
 v = np.array([1,2,3,4,5,6,7,8], np.float32).reshape(2,4)
 ref = v.copy(); ref[:,:2] = v[:,:2]*0.9 - v[:,2:]*0.1; ref[:,2:] = v[:,:2]*0.1 + v[:,2:]*0.9
-print(f'rope   max_abs={np.abs(f32(512,8).reshape(2,4)-ref).max():.3e}')
+print(f'rope   max_abs={np.abs(f32(528,8).reshape(2,4)-ref).max():.3e}')
 
-am = np.frombuffer(b, '<u8', 3, 528)
+am = np.frombuffer(b, '<u8', 3, 576)
 print(f'argmax got={am.tolist()} ref=[1,3,0]')

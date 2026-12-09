@@ -405,42 +405,33 @@ softmax:
     cbz     x1, .Lsm_done
     ldr     s8, [x0]                     // max
     mov     x2, #1
-1:  cmp     x2, x1
-    b.hs    2f
+Lsm1: cmp     x2, x1
+    b.hs    Lsm2
     ldr     s1, [x0, x2, lsl #2]
     fmax    s8, s8, s1
     add     x2, x2, #1
-    b       1b
-2:  movi    v9.16b, #0                   // sum
+    b       Lsm1
+Lsm2: fmov    s9, wzr                     // sum
     mov     x2, #0
-3:  cmp     x2, x1
-    b.hs    4f
+Lsm3: cmp     x2, x1
+    b.hs    Lsm4
     ldr     s0, [x0, x2, lsl #2]
     fsub    s0, s0, s8
-    bl      fast_expf_scalar            // clobbers v0-v5
+    bl      fast_expf_scalar
     fadd    s9, s9, s0
     str     s0, [x0, x2, lsl #2]
     add     x2, x2, #1
-    b       3b
-4:  VLDR    2, c_one
-    fdiv    s9, s2, s9                   // 1/sum
-    dup     v9.4s, v9.s[0]
+    b       Lsm3
+Lsm4: VLDR    2, c_one
+    fdiv    s9, s2, s9
     mov     x2, #0
-5:  add     x3, x2, #4
-    cmp     x3, x1
-    b.gt    6f
-    ldr     q0, [x0, x2, lsl #4]
-    fmul    v0.4s, v0.4s, v9.4s
-    str     q0, [x0, x2, lsl #4]
-    add     x2, x2, #4
-    b       5b
-6:  cmp     x2, x1
+Lsm5: cmp     x2, x1
     b.hs    .Lsm_done
     ldr     s0, [x0, x2, lsl #2]
     fmul    s0, s0, s9
     str     s0, [x0, x2, lsl #2]
     add     x2, x2, #1
-    b       6b
+    b       Lsm5
 .Lsm_done:
     ldp     x30, xzr, [sp], #16
     ret
