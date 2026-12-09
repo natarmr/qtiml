@@ -158,3 +158,12 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   reported as WIP, not used by the engine.
 - Measured ceiling from Phase 0-C: ~9.8 GB/s -> ~16 tok/s at 4 cores. Current
   0.63 tok/s single-core leaves ~25x headroom; multi-threading not yet added.
+
+### Multi-threading (2026-12-09)
+- `a64/chat_mt.c`: raw clone()/futex thread pool (3 workers + main),
+  parallelizes matvec across output rows. Fixed: main chunk index, futex
+  timeout pointer (NULL), exit_group (94) instead of exit (93).
+- Board: 52-token generation in 21.6s wall (3.8x faster than 82s NEON single
+  thread), user time 77s (~3.6 cores utilized). Output byte-identical to ref.
+- Effective throughput ~2.4 tok/s including prefill; bandwidth ceiling ~16 tok/s
+  at 4 cores -> ~6x headroom remains.
