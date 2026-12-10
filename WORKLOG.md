@@ -211,3 +211,10 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   available, so output text could not be visually verified on the real board.
   Execution/reboot is the proof; QEMU run of the same engine is byte-exact.
 - All real-board loads were RAM-only kexec; no partition/firmware writes.
+
+### PSCI SMP (2026-12-10)
+- a64/bm/smp_test.c: PSCI CPU_ON via HVC (QEMU virt uses HVC conduit; real board
+  uses SMC per DT `method=smc`). Verified under `-M virt -smp 4`: secondary cores
+  1,2,3 reached secondary_entry (online bitmask 0xe).
+- Real board PSCI SYSTEM_RESET via SMC already verified (multiple reboots).
+- Not yet integrated: bare-metal parallel matvec across the 4 cores.
