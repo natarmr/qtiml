@@ -241,3 +241,14 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   Boot cmdline was restored to original after the experiment.
 - Direct bare-metal serial output unverifiable: JCTL debug UART is 1.8V and no
   USB-TTL adapter/jumper is available. QEMU-baremetal output is byte-exact.
+
+### Persistent multi-turn chat (2026-12-10)
+- a64/repl.c: Linux static ELF REPL. Keeps g_kc/g_vc + g_chat_pos alive across
+  turns in one process (no serialization), and auto-saves/restores them to
+  /home/arduino/kv.bin (magic+version header) across processes (option 1+2).
+- Tools: tools/unoq-repl.py (persistent adb-shell CLI), tools/unoq-chat.py
+  (one-shot). Fixed OPENAT mode 000 bug and prompt-detection bug in the CLI.
+- Verified: 4-4 arithmetic memory ("391 plus 5 is 396"), name recall in same
+  process, and cross-process recall after a fresh CLI invocation.
+- MAXPOS raised to 1024 (~235 MB KV cache). /clear and /quit supported.
+- Bare-metal REPL still needs a 1.8V USB-TTL adapter for GENI UART RX.

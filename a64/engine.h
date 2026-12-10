@@ -31,7 +31,7 @@ static void et_start(void) { g_et_start=et_ns(); g_et_first=0; g_et_tokens=0; }
 #endif
 
 
-#define MAXPOS 256
+#define MAXPOS 1024
 static float g_kc[28][MAXPOS][8][128];
 static float g_vc[28][MAXPOS][8][128];
 static float g_logits[151936];
