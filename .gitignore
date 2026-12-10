@@ -1,9 +1,8 @@
-llm.asm/
-build/
-*.o
-*.asmbin
+*.core
 *.safetensors
 models/
-backup/*.img
-build/
+*.asmbin
+*.deb
+*.zip
+backup/
 tools/qemu/
