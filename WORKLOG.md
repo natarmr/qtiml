@@ -196,3 +196,18 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
 - No visible serial output: JCTL debug UART is 1.8V and no adapter/jumper.
 - Remaining for full Phase 3: deliver 614MB weights via kexec segment, add
   GENI UART input, PSCI CPU_ON for cores 1-3, run full chat.
+
+### Phase 3: full engine on real board (2026-12-10)
+- kexec can't find a 630MB hole below 2GB; used --mem-max=0x100000000 and made
+  the weights pointer PC-relative (adrp of linker symbol _end) so the code works
+  wherever kexec places the Image.
+- Built board_chat2.Image (671MB): ARM64 Image header + engine (text/rodata/data
+  + explicit bss zeros) + 614MB asmbin appended exactly at _end.
+- kexec -c -l -t Image --mem-min=0x40000000 --mem-max=0x100000000 -> LOAD=0,
+  kexec -c -e -> board ran bare-metal inference then PSCI-reset back to Linux
+  (uptime reset, adb returned). Temp 39.8C before -> 37.6C after; 85C halt guard
+  in code never tripped.
+- Output goes to GENI debug UART 0x04a90000 (JCTL, 1.8V); no USB-TTL adapter
+  available, so output text could not be visually verified on the real board.
+  Execution/reboot is the proof; QEMU run of the same engine is byte-exact.
+- All real-board loads were RAM-only kexec; no partition/firmware writes.
