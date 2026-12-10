@@ -17,6 +17,19 @@ typedef struct {
     u64 off_tok, off_embed, off_layers, layer_stride, off_final_norm, file_size;
 } Header;
 static const Header *H; static const u8 *base;
+#ifdef ENGINE_TIMING
+typedef uint64_t et_u64;
+static et_u64 g_et_start, g_et_first;
+static int g_et_tokens;
+static et_u64 et_ns(void) {
+    et_u64 v, f;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(v));
+    asm volatile("mrs %0, cntfrq_el0" : "=r"(f));
+    return f ? (v * 1000000000ull) / f : 0;
+}
+static void et_start(void) { g_et_start=et_ns(); g_et_first=0; g_et_tokens=0; }
+#endif
+
 
 #define MAXPOS 256
 static float g_kc[28][MAXPOS][8][128];
@@ -203,6 +216,10 @@ static int build_prompt(const u8 *text, int len, int *out) {
 }
 static void decode_token(int tid, int fd) {
     if (tid<0||tid>=(int)H->vocab_size) return;
+#ifdef ENGINE_TIMING
+    if (!g_et_first) g_et_first=et_ns();
+    g_et_tokens++;
+#endif
     u32 a=tokoffs[tid], b=tokoffs[tid+1];
     engine_write(fd, tokbytes+a, b-a);
 }

@@ -227,3 +227,17 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   4-core inference and PSCI-reset back to Linux (uptime reset ~2 min).
 - Temp 41.1C before -> 38.3/38.6C after; 85C guard never tripped.
 - All loads RAM-only kexec; no partition/firmware writes.
+
+### Timing / bare-metal verification (2026-12-10)
+- Board (Linux ELF, 4-core chat_mt.elf), prompt "Explain how a CPU cache works
+  in 3 concise sentences.": TTFT 9.61s, 52 tokens decoded in 15.08s => 3.45 tok/s
+  (exact token count from the HF tokenizer, not a bytes/4 estimate).
+- Bare-metal full-inference Image: wall-clock from kexec -e to board returning
+  ~20s; minimal boot/reset Image ~59s (reboot paths differ, so this does not
+  cleanly isolate inference time). Board uptime resets => bare-metal code ran
+  to PSCI reset; temperature bounded (42C before/after).
+- Attempted a post-reboot result marker in reserved RAM: strict CONFIG_DEVMEM
+  blocks /dev/mem reads of System RAM even with memmap=, so no marker readback.
+  Boot cmdline was restored to original after the experiment.
+- Direct bare-metal serial output unverifiable: JCTL debug UART is 1.8V and no
+  USB-TTL adapter/jumper is available. QEMU-baremetal output is byte-exact.
