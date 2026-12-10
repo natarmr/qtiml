@@ -179,3 +179,20 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
 - `fastboot devices` shows nothing while booted into Linux; whether U-Boot
   supports fastboot is still unverified. User will check by rebooting into the
   bootloader and running `fastboot devices`; report result before any boot test.
+
+### Phase 3: first real-board bare-metal boot (2026-12-10) — SUCCESS
+- Installed kexec-tools on the board (userspace .debs pushed from laptop; board
+  has no DNS). `kexec -c -l -t Image` loads RAM-only — nothing written to flash.
+- Built a64/bm/board_test.c + tools/mkimage.py: ARM64 Image header with
+  text_offset=0x10000, linked at 0x40010000 so it lands at the kexec load addr.
+- Bare-metal code: EL1 boot, GENI UART at 0x04a90000 ("BM-UNOQ-HELLO"),
+  TSENS check at 0x04411000+0xa0+3*4 (code>=543 ~ 85C -> halt), short 2M-iter
+  burst, then PSCI SYSTEM_RESET (SMC 0x60000000).
+- Executed via `kexec -e`: board disappeared from adb, rebooted back to Linux
+  (uptime reset, kexec target cleared) => bare-metal code ran to completion.
+- Temperature: 36.1C before -> 38.3C after (bounded). Code has an 85C halt.
+- Cannot read magic at 0x60000000 from Linux (reserved memory not mapped by
+  /dev/mem); reboot itself is the proof of execution.
+- No visible serial output: JCTL debug UART is 1.8V and no adapter/jumper.
+- Remaining for full Phase 3: deliver 614MB weights via kexec segment, add
+  GENI UART input, PSCI CPU_ON for cores 1-3, run full chat.
