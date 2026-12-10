@@ -1,0 +1,8 @@
+boot_a 4194304 mmcblk0p11
+boot_b 4194304 mmcblk0p12
+uefi_a 8388608 mmcblk0p13
+uefi_b 8388608 mmcblk0p14
+uefi_dtb_a 1048576 mmcblk0p15
+uefi_dtb_b 1048576 mmcblk0p16
+misc 1048576 mmcblk0p34
+persist 33554432 mmcblk0p33

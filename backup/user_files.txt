@@ -1,0 +1,23 @@
+find: ‘/home/arduino/lost+found’: Permission denied
+/home/arduino/logits.bin
+/home/arduino/chatn.out
+/home/arduino/.sudo_as_admin_successful
+/home/arduino/.bashrc
+/home/arduino/backup.sh
+/home/arduino/prompt.txt
+/home/arduino/pt.bin
+/home/arduino/chatmt.err
+/home/arduino/chatmt.out
+/home/arduino/chat.out
+/home/arduino/.profile
+/home/arduino/g1.bin
+/home/arduino/prompt.bin
+/home/arduino/gen.bin
+/home/arduino/.face
+/home/arduino/chatn.err
+/home/arduino/.arduino15/library_index.json.sig
+/home/arduino/.arduino15/arduino-cli.yaml
+/home/arduino/.arduino15/package_index.json.sig
+/home/arduino/.arduino15/inventory.yaml
+/home/arduino/.arduino15/package_index.json
+/home/arduino/.arduino15/library_index.json

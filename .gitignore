@@ -4,3 +4,6 @@ build/
 *.asmbin
 *.safetensors
 models/
+backup/*.img
+build/
+tools/qemu/

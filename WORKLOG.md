@@ -167,3 +167,15 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   thread), user time 77s (~3.6 cores utilized). Output byte-identical to ref.
 - Effective throughput ~2.4 tok/s including prefill; bandwidth ceiling ~16 tok/s
   at 4 cores -> ~6x headroom remains.
+
+### Phase 3 prerequisite: backup (2026-12-10)
+- Official recovery/EDL procedure written to RECOVERY.md (App Lab flasher,
+  Arduino Flasher CLI, JCTL GND+USB_BOOT jumper, debug UART 115200 8N1 1.8V).
+- Board sudo password was expired; cleared via the NOPASSWD helper
+  `sudo -n /usr/local/bin/arduino-passwd` (same password "arduino").
+- Read-only backup of partitions to ./backup/: boot_a, boot_b, uefi_a, uefi_b,
+  uefi_dtb_a, uefi_dtb_b, misc, persist (raw dd), plus GPT first 34 sectors.
+  Backup path: /home/zirmythen/Code/unoqML/backup/
+- `fastboot devices` shows nothing while booted into Linux; whether U-Boot
+  supports fastboot is still unverified. User will check by rebooting into the
+  bootloader and running `fastboot devices`; report result before any boot test.
