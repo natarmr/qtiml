@@ -14,11 +14,21 @@ a small ARM board.
 ## Findings
 
 Single-token logits match the NumPy reference (cosine 1.0); 52/52 greedy tokens
-are exact and the generated text is byte-identical. On the board, TTFT is about
-9.6 s and decode about 3.45 tok/s across four cores, against a measured memory
-bandwidth ceiling of roughly 16 tok/s. Bare-metal execution works at EL1 under
-QEMU Cortex-A53 and on the real board via RAM-only `kexec` with a PSCI reset,
-with temperature held bounded by an 85 °C halt in the code.
+are exact and the generated text is byte-identical. Bare-metal execution works
+at EL1 under QEMU Cortex-A53 and on the real board via RAM-only `kexec` with a
+PSCI reset, with temperature held bounded by an 85 °C halt in the code.
+
+| Metric | Result |
+|---|---|
+| TTFT (prompt → first token) | ≈ 9.6 s |
+| Decode throughput (4 cores) | ≈ 3.45 tok/s (52 tokens in 15.1 s) |
+| Memory bandwidth ceiling | ≈ 9.8 GB/s → ≈ 16 tok/s |
+| Greedy token parity | 52/52 exact vs NumPy reference |
+| Logit cosine similarity | 1.0000 |
+
+Numbers were taken with [tools/measure.py](tools/measure.py); chat through
+[tools/unoq-repl.py](tools/unoq-repl.py) (persistent memory across turns) or
+[tools/unoq-chat.py](tools/unoq-chat.py) (one-shot).
 
 ## Documentation
 
