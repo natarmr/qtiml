@@ -4,5 +4,6 @@ models/
 *.asmbin
 *.deb
 *.zip
-backup/
+backup/*.img
 tools/qemu/
+tools/platform-tools/
