@@ -218,3 +218,12 @@ multi-row synthetic test (single hand-checkable row gives plausible result).
   1,2,3 reached secondary_entry (online bitmask 0xe).
 - Real board PSCI SYSTEM_RESET via SMC already verified (multiple reboots).
 - Not yet integrated: bare-metal parallel matvec across the 4 cores.
+
+### Phase 3: 4-core SMP inference on real board (2026-12-10)
+- Integrated bm_smp.h (PSCI CPU_ON via SMC, 3 secondary cores) into the bare
+  metal engine with a spin-barrier matvec dispatcher (rows split across 4 cores).
+- Built board_smp.Image (~671MB) with weights at linker _end (PC-relative).
+- kexec -c -l -t Image --mem-max=0x100000000 -> LOAD=0; kexec -c -e -> board ran
+  4-core inference and PSCI-reset back to Linux (uptime reset ~2 min).
+- Temp 41.1C before -> 38.3/38.6C after; 85C guard never tripped.
+- All loads RAM-only kexec; no partition/firmware writes.

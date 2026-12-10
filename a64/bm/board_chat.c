@@ -16,6 +16,9 @@ static int hot(void) {
     u32 code = *(volatile u32*)(TSENS_BASE + 0xa0 + 3*4) & 0x3ff;
     return ((long long)code*1000 - 263600)/3280 > 85;
 }
+#define BM_SMP 1
+#define BM_PSCI_CONDUIT smc
+#include "bm_smp.h"
 #include "engine.h"
 
 void psci_reset(void) {
@@ -29,6 +32,8 @@ void kmain(u64 dtb) {
     u64 wa; asm volatile("adrp %0, _end\n\tadd %0, %0, :lo12:_end" : "=r"(wa));
     base = (const u8*)wa; H = (const Header*)base;
     engine_write(2,"\nBM-CHAT-START\n",15);
+    bm_smp_init();
+    engine_write(2,"SMP-OK\n",7);
     tokenizer_init();
     const char *text = "Explain how a CPU cache works in 3 concise sentences.";
     int tlen=0; while(text[tlen]) tlen++;

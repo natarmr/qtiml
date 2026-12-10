@@ -54,9 +54,9 @@ static float h2f(u16 h){
     else bits=s|((u32)(e+112)<<23)|((u32)m<<13);
     float f; __builtin_memcpy(&f,&bits,4); return f;
 }
-static void matvec(float *o,const u8 *w,const float *x,int M,int K){
+static void matvec_range(float *o,const u8 *w,const float *x,int m0,int m1,int K){
     int nb=K/32, stride=K+nb*2;
-    for(int m=0;m<M;m++){
+    for(int m=m0;m<m1;m++){
         const u8 *row=w+(u64)m*stride; const i8 *q=(const i8*)row;
         const u16 *sc=(const u16*)(row+K); float acc=0;
         for(int b=0;b<nb;b++){
@@ -78,6 +78,29 @@ static void matvec(float *o,const u8 *w,const float *x,int M,int K){
         o[m]=acc;
     }
 }
+#ifdef BM_SMP
+// Bare-metal SMP work item for matvec rows.
+typedef struct { float *o; const u8 *w; const float *x; int M, K; } MVJob;
+static MVJob g_mvjob;
+static void mv_worker(void *arg, int id) {
+    MVJob *j = (MVJob*)arg;
+    int per=j->M/4, rem=j->M%4;
+    int m0=id*per+(id<rem?id:rem), m1=m0+per+(id<rem);
+    matvec_range(j->o,j->w,j->x,m0,m1,j->K);
+}
+static void matvec(float *o,const u8 *w,const float *x,int M,int K){
+    g_mvjob.o=o; g_mvjob.w=w; g_mvjob.x=x; g_mvjob.M=M; g_mvjob.K=K;
+    g_bm_fn=mv_worker; g_bm_arg=&g_mvjob;
+    int base=__atomic_load_n(&g_bm_done,__ATOMIC_ACQUIRE);
+    __atomic_fetch_add(&g_bm_work,1,__ATOMIC_RELEASE);
+    mv_worker(&g_mvjob,0);                       // primary does its own quarter
+    while (__atomic_load_n(&g_bm_done,__ATOMIC_ACQUIRE) < base+3) asm volatile("yield");
+}
+#else
+static void matvec(float *o,const u8 *w,const float *x,int M,int K){
+    matvec_range(o,w,x,0,M,K);
+}
+#endif // BM_SMP
 static void dequant_embed(float *o,int tok){
     int D=H->dim, nb=D/32, stride=D+nb*2;
     const u8 *row=base+H->off_embed+(u64)tok*stride;
